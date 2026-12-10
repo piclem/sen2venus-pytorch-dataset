@@ -16,9 +16,10 @@ dependencies = [
     "torch",
     "torchvision",
     "rioxarray",
+    "xarray",
     "py7zr",
     "geopandas",
-    "fire",
+    "tqdm",
 ]
 
 [project.optional-dependencies]
@@ -26,8 +27,16 @@ dependencies = [
 # legacy "tortilla" format, readable only by tacoreader < 1.0; fsspec +
 # requests + aiohttp are needed for the remote GDAL/vsi GeoTIFF reads.
 v2 = ["tacoreader<1.0", "fsspec", "requests", "aiohttp"]
-# offline test suite (no dataset download required).
+# Kornia-based geometric augmentations (augment=True).
+augment = ["kornia"]
+# Interactive Streamlit explorer (apps/explorer/app.py).
+app = ["streamlit", "matplotlib", "pandas"]
+# Quickstart and visualisation example scripts.
+examples = ["fire", "matplotlib"]
+# Offline test suite (no dataset download required).
 test = ["pytest"]
+# Development tooling (tests + linting).
+dev = ["pytest", "ruff"]
 
 [project.urls]
 Homepage = "https://github.com/piclem/sen2venus-pytorch-dataset"
@@ -36,9 +45,18 @@ Homepage = "https://github.com/piclem/sen2venus-pytorch-dataset"
 version = { attr = "sen2venus.__version__" }
 
 [tool.setuptools.packages.find]
-exclude = ["ez_setup", "examples", "tests"]
+where = ["src"]
 
 [tool.pytest.ini_options]
-# Only collect the offline unit suite; the examples/test_*.py scripts download
-# real data and are run manually, not in CI.
+# Only collect the offline unit suite; the examples/ scripts download real data
+# and are run manually, not in CI.
 testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]

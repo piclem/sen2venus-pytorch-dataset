@@ -21,7 +21,7 @@ input.plot.imshow(col='band')
 target.plot.imshow(col='band')
 plt.show()
 ```
-![Matching Sentinel 2 and Venus samples](examples/samples_sentinel_venus.png)
+![Matching Sentinel 2 and Venus samples](docs/assets/samples_sentinel_venus.png)
 
 ## 🆕 Sen2Venµs v2.0 (`Sen2VenusV2`)
 
@@ -93,6 +93,21 @@ or if you want to clone it first (e.g. to try out the examples):
 git clone https://github.com/piclem/sen2venus-pytorch-dataset.git
 cd sen2venus
 pip install . 
+```
+
+## 🖥️ Interactive explorer (Streamlit)
+
+A Streamlit app (`apps/explorer/app.py`) lets you browse the dataset interactively:
+pick **v1** or **v2**, a site, a band subset (`rgbnir` / `rededge` / `all`), toggle
+**SWIR** (v2), inspect **LR vs HR** RGB composites and per-band grids against the
+bicubic baseline, and **estimate the HR→LR blur kernel with a deep linear network**
+(a bias-/activation-free conv stack whose impulse response *is* the degradation
+kernel). The kernel tab ships a fully **offline synthetic demo** with a known
+ground-truth Gaussian kernel, so it works without any download.
+
+```bash
+pip install -e '.[app]'        # add ',v2' for the tacoreader v2 dataset
+streamlit run apps/explorer/app.py
 ```
 
 ## 📖 Documentation (WIP)

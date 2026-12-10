@@ -159,7 +159,12 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
+# Local datasets
+data/
+
 # Training artifacts / experiment logs
 examples/lightning_logs/
 examples/mlruns/
+examples/training/lightning_logs/
+examples/training/mlruns/
 *.ckpt

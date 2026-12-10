@@ -1,8 +1,9 @@
 from sen2venus import Sen2VenusSite, Sen2Venus, Sen2VenusURLs
 import fire
 import os
+from pathlib import Path
 import sys
-sys.path.append('sr-pytorch-lightning')
+sys.path.append(str(Path(__file__).resolve().parent / 'sr-pytorch-lightning'))
 from models import SRGAN
 from lightning import Trainer
 from lightning.pytorch.loggers import TensorBoardLogger, MLFlowLogger
