@@ -21,7 +21,43 @@ input.plot.imshow(col='band')
 target.plot.imshow(col='band')
 plt.show()
 ```
-![Matching Sentinel 2 and Venus samples](examples/samples_sentinel_venus.png)
+![Matching Sentinel 2 and Venus samples](docs/assets/samples_sentinel_venus.png)
+
+## 🆕 Sen2Venµs v2.0 (`Sen2VenusV2`)
+
+The dataset now has a [**v2.0** release](https://zenodo.org/records/14603764): per-patch
+GeoTIFFs (instead of stacked numpy/`.pt` tensors) with **SWIR bands (B11, B12) added on
+the Sentinel-2 side**. It is mirrored by [tacofoundation](https://huggingface.co/datasets/tacofoundation/sen2venus)
+and `Sen2VenusV2` reads it directly through `tacoreader` — no manual download:
+
+```python
+from sen2venus import Sen2VenusV2
+
+# same defaults as v1: subset='all' (8 bands), reflectance in [0, 1], no SWIR
+ds = Sen2VenusV2(site_names='SUDOUE-4')
+lr, hr = ds[0]                 # lr: (8, 128, 128) @10m, hr: (8, 256, 256) @5m
+
+# SWIR is opt-in and only added to the Sentinel-2 (LR) tensor (Venµs has none):
+ds = Sen2VenusV2(site_names='SUDOUE-4', include_swir=True)
+lr, hr = ds[0]                 # lr: (10, 128, 128), hr: (8, 256, 256)
+
+print(ds.available_sites())    # 28 sites
+```
+
+Install the v2 extra (it pins `tacoreader<1.0`, the only line that can read the legacy
+tortilla format the mirror uses — `tacoreader` 2.x cannot):
+
+```bash
+pip install 'sen2venus-pytorch-dataset[v2]'
+```
+
+`Sen2VenusV2` keeps the same `subset` (`rgbnir` / `rededge` / `all`), `return_type`,
+`device`, `augment` and `getitem_xarray` behaviour as the v1 classes below. Note the v2
+band order is the native GeoTIFF order `[B2, B3, B4, B5, B6, B7, B8, B8A, (B11, B12)]`
+(exposed on `ds.lr_bands` / `ds.hr_bands`), which differs from v1's `all` ordering.
+
+> The v1 classes (`Sen2VenusSite`, `Sen2Venus`) below still load the original Zenodo
+> `.7z` / `.pt` release and are unchanged.
 
 ## ✅ Features
 
@@ -57,6 +93,21 @@ or if you want to clone it first (e.g. to try out the examples):
 git clone https://github.com/piclem/sen2venus-pytorch-dataset.git
 cd sen2venus
 pip install . 
+```
+
+## 🖥️ Interactive explorer (Streamlit)
+
+A Streamlit app (`apps/explorer/app.py`) lets you browse the dataset interactively:
+pick **v1** or **v2**, a site, a band subset (`rgbnir` / `rededge` / `all`), toggle
+**SWIR** (v2), inspect **LR vs HR** RGB composites and per-band grids against the
+bicubic baseline, and **estimate the HR→LR blur kernel with a deep linear network**
+(a bias-/activation-free conv stack whose impulse response *is* the degradation
+kernel). The kernel tab ships a fully **offline synthetic demo** with a known
+ground-truth Gaussian kernel, so it works without any download.
+
+```bash
+pip install -e '.[app]'        # add ',v2' for the tacoreader v2 dataset
+streamlit run apps/explorer/app.py
 ```
 
 ## 📖 Documentation (WIP)

@@ -1,42 +1,50 @@
 # Examples
 To run the examples, make sure you have installed the package and moved to this examples folder (`cd examples`).
 
-## 🏁 `test_sen2venus.py`
-The [test_sen2venus.py](./test_sen2venus.py) script showcases the `Sen2Venus` class (a torch `ConcatDataset` of `Sen2VenusSite` datasets) with a simple example of multi-site dataset  loading using 2 sites ('`SUDOUE-4`', '`FGMANAUS`').
+## 🏁 `quickstart_v1.py`
+The [quickstart_v1.py](./quickstart_v1.py) script showcases the `Sen2Venus` class (a torch `ConcatDataset` of `Sen2VenusSite` datasets) with a simple example of multi-site dataset loading using 2 sites (`SUDOUE-4`, `FGMANAUS`).
 
 ```bash
-python test_sen2venus.py
+python quickstart_v1.py
 ```
 
 
-## 🏁 `test_sen2venussite.py`
-The [test_sen2venussite.py](./test_sen2venussite.py) script showcases the `Sen2VenusSite` class with a simple example of single-site dataset loading (`SUDOUE-4`').
+## 🏁 `quickstart_site.py`
+The [quickstart_site.py](./quickstart_site.py) script showcases the `Sen2VenusSite` class with a simple example of single-site dataset loading (`SUDOUE-4`).
 
 ```bash
-python test_sen2venussite.py
+python quickstart_site.py
 ```
 
 
-## 🤖 `train_spl.py`
-The [train_spl.py](./train_spl.py) script showcases the full training of a SRGAN model on all AOIs.
+## 🆕 `quickstart_v2.py`
+The [quickstart_v2.py](./quickstart_v2.py) script showcases `Sen2VenusV2` (requires `pip install 'sen2venus-pytorch-dataset[v2]'`).
+
+```bash
+python quickstart_v2.py
+```
+
+
+## 🤖 `training/train_spl.py`
+The [training/train_spl.py](./training/train_spl.py) script showcases the full training of a SRGAN model on all AOIs.
 
 ⚠️ you need 100+ GB of free disk space to download all sites/subdatasets.
 
 ```bash
-# make sure you have lightning installed
-pip install -U lightning
+# install training dependencies
+pip install -r training/requirements.txt
 # clone the forked sr-pytorch-lightning
 git submodule init
 git submodule update
 # use cuda or cpu, modify the root to use a read-efficient disk location such as a local SSD disk 
-python train_spl.py train --device cuda --root . 
+python training/train_spl.py train --device cuda --datasets_root .
 # follow training evolution with tensorboard
 tensorboard --logdir ./lightning_logs --host 0.0.0.0
 ```
 
-If you have access to earthdaily Earth Data Store STAC catalog, you can also perform prediction on some AOI / TOI:
+If you have access to a STAC catalog (defaults to Earth Search), you can also perform prediction on some AOI / TOI:
 ```
-python train_spl.py predict <path to checkpoint> --aoi='(1.563,43.675,1.594,43.697)' toi='2023-07'
+python training/train_spl.py predict <path to checkpoint> --aoi='(1.563,43.675,1.594,43.697)' --toi='2023-07'
 ```
 
 
