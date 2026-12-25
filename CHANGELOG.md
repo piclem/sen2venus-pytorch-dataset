@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional install extra `pip install sen2venus-pytorch-dataset[v2]` (pins
   `tacoreader<1.0`, the only line that can read the legacy tortilla format).
 - Offline `pytest` test suite under `tests/` (no dataset download required) plus a
-  GitHub Actions `Tests` workflow running it on Python 3.9–3.12. Installable via the
+  GitHub Actions `Tests` workflow running it on Python 3.10–3.12. Installable via the
   `[test]` extra.
 
 ### Changed

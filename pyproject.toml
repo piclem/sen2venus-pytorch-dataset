@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "sen2venus-pytorch-dataset"
 description = "Unofficial pytorch dataloader for the Sen2Venµs Super-Resolution dataset."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
     { name = "Clément Peyrard", email = "clement.peyrard.phd@gmail.com" },
@@ -55,7 +55,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 120
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
