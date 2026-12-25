@@ -28,7 +28,7 @@ plt.show()
 The dataset now has a [**v2.0** release](https://zenodo.org/records/14603764): per-patch
 GeoTIFFs (instead of stacked numpy/`.pt` tensors) with **SWIR bands (B11, B12) added on
 the Sentinel-2 side**. It is mirrored by [tacofoundation](https://huggingface.co/datasets/tacofoundation/sen2venus)
-and `Sen2VenusV2` reads it directly through `tacoreader` — no manual download:
+and `Sen2VenusV2` streams it directly through `tacoreader`:
 
 ```python
 from sen2venus import Sen2VenusV2
@@ -43,6 +43,19 @@ lr, hr = ds[0]                 # lr: (10, 128, 128), hr: (8, 256, 256)
 
 print(ds.available_sites())    # 28 sites
 ```
+
+Streaming is convenient to explore the dataset, but slow for training. To work from a
+local copy, set `root` and `download=True`:
+
+```python
+# downloads ./data/SUDOUE-4.tortilla (0.8 GB) once, then reads it locally
+ds = Sen2VenusV2(root='./data', site_names='SUDOUE-4', download=True)
+```
+
+Sites already in `root` are not downloaded again (unless `force_download=True`) and can be
+read offline when listed in `site_names`. Without `download=True`, sites missing from
+`root` are streamed. Site sizes range from 0.1 GB (`FGMANAUS`) to 13 GB (`ARM`), and
+**all 28 sites take about 104 GB**.
 
 Install the v2 extra (it pins `tacoreader<1.0`, the only line that can read the legacy
 tortilla format the mirror uses — `tacoreader` 2.x cannot):

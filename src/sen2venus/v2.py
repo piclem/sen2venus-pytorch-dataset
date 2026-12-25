@@ -6,6 +6,8 @@ import torch
 import xarray as xr
 from torch.utils.data import Dataset
 
+from sen2venus.v2_download import download_site, site_path
+
 
 class Sen2VenusV2(Dataset):
     """PyTorch dataset for the Sen2Venµs **v2.0** release.
@@ -13,8 +15,9 @@ class Sen2VenusV2(Dataset):
     Unlike the v1 dataset (stacked ``.pt`` tensors downloaded from Zenodo), v2 is
     distributed as per-patch GeoTIFFs and accessed through ``tacoreader`` from the
     `tacofoundation <https://huggingface.co/datasets/tacofoundation/sen2venus>`_
-    mirror. ``tacoreader`` transparently handles streaming/caching of the remote
-    GeoTIFFs, so this class is a thin adapter that turns each sample into
+    mirror. By default patches are streamed from the mirror each time they are read;
+    set ``root`` and ``download=True`` to work from a local copy instead, which is
+    much faster for training. This class is a thin adapter that turns each sample into
     ``(lr, hr)`` torch tensors with the same conventions as the v1
     :class:`Sen2VenusSite` (reflectance scaled to ``[0, 1]``, ``subset`` band
     selection, optional Kornia augmentation, xarray export).
@@ -63,6 +66,16 @@ class Sen2VenusV2(Dataset):
             ``10000.0``.
         nodata (int, optional): no-data value to mask to 0 before scaling. Defaults
             to ``65535`` (the v2 GeoTIFF no-data value).
+        root (str | Path | None, optional): folder holding the local copies, one
+            ``<site>.tortilla`` file per site. Sites found there are read locally and
+            the others are streamed. No network access is needed when all of
+            ``site_names`` are local. Use one folder per ``source``. Defaults to
+            ``None`` (always stream).
+        download (bool, optional): download the selected sites missing from ``root``.
+            **All 28 sites take about 104 GB**: use ``site_names`` to select fewer.
+            Defaults to ``False``.
+        force_download (bool, optional): download the selected sites again even if
+            they are already in ``root``. Defaults to ``False``.
     """
 
     # Native band order of the v2 GeoTIFFs (1-based indices used by rasterio).
@@ -86,6 +99,9 @@ class Sen2VenusV2(Dataset):
         augment=False,
         scale=10000.0,
         nodata=65535,
+        root=None,
+        download=False,
+        force_download=False,
     ):
         if subset not in self.SUBSETS:
             raise NotImplementedError(
@@ -93,6 +109,8 @@ class Sen2VenusV2(Dataset):
             )
         if return_type not in ("tuple", "dict"):
             raise NotImplementedError(f'Return type "{return_type}" not implemented')
+        if (download or force_download) and root is None:
+            raise ValueError("Set 'root' to the folder where the dataset should be downloaded.")
 
         self.source = source
         self.subset = subset
@@ -109,7 +127,11 @@ class Sen2VenusV2(Dataset):
         self._lr_idx = [self.LR_BANDS.index(b) + 1 for b in self.lr_bands]
         self._hr_idx = [self.HR_BANDS.index(b) + 1 for b in self.hr_bands]
 
-        self.taco = self._load(source)
+        self.root = root
+        if root is None:
+            self.taco = self._load(source)
+        else:
+            self.taco = self._load_with_root(site_names, download or force_download, force_download)
         self.indices = self._filter_sites(site_names)
 
         if augment:
@@ -142,6 +164,49 @@ class Sen2VenusV2(Dataset):
                 "pip install 'sen2venus-pytorch-dataset[v2]' "
                 "(or: pip install 'tacoreader<1.0' fsspec requests aiohttp)."
             ) from e
+
+    def _load_with_root(self, site_names, download, force_download):
+        """Load the selected sites from ``root``, downloading or streaming the missing ones."""
+        import pandas as pd
+
+        sites = [site_names] if isinstance(site_names, str) else list(site_names or [])
+        sites = list(dict.fromkeys(sites))
+        frames = []
+        # The remote index is needed to list all sites, or to get the missing ones.
+        if not sites or force_download or not all(site_path(self.root, s).exists() for s in sites):
+            remote = self._load(self.source)
+            if download:
+                self._check_index(remote)
+            remote_sites = remote["tortilla:id"].map(self._site_of)
+            available = sorted(set(remote_sites))
+            sites = sites or available
+            unknown = sorted(set(sites) - set(available))
+            if unknown:
+                raise ValueError(f"No samples found for sites {unknown}. Available sites: {available}")
+            if download:
+                for site in sites:
+                    path = site_path(self.root, site)
+                    if force_download or not path.exists():
+                        download_site(remote[remote_sites == site], path)
+            streamed = [s for s in sites if not site_path(self.root, s).exists()]
+            if streamed:
+                frames.append(remote[remote_sites.isin(streamed)])
+
+        frames += [self._load(str(path)) for path in (site_path(self.root, s) for s in sites) if path.exists()]
+        # Sort by id, as the remote index is, so that sample order does not depend
+        # on which sites are local.
+        return type(frames[0])(pd.concat(frames, ignore_index=True).sort_values("tortilla:id", ignore_index=True))
+
+    def _check_index(self, taco):
+        """Refuse to download from a partial index: tacoreader skips the parts it fails to load."""
+        if not self.source.startswith("tacofoundation:"):
+            return
+        from tacoreader.v1.loader_utils import load_tacofoundation_datasets
+
+        expected = len(load_tacofoundation_datasets()[self.source.split(":", 1)[1]])
+        loaded = taco["internal:subfile"].str.split(",", n=1).str[1].nunique()
+        if loaded != expected:
+            raise RuntimeError(f"Only {loaded} of the {expected} parts of '{self.source}' could be read. Please try again.")
 
     @staticmethod
     def _site_of(sample_id):

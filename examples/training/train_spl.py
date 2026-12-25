@@ -42,7 +42,7 @@ def _parse_site_names(site_names):
     return list(site_names)
 
 
-def train(device='cpu', datasets_root='.', version='v1', site_names=None,
+def train(device='cpu', datasets_root='.', version='v1', site_names=None, download=False,
           batch_size=20, num_workers=0, max_epochs=-1, max_steps=-1,
           log_every_n_steps=100, experiment_name='sen2venus-srgan', run_name=None,
           mlflow_tracking_uri=None, log_dir='lightning_logs', save_checkpoint=None):
@@ -50,9 +50,12 @@ def train(device='cpu', datasets_root='.', version='v1', site_names=None,
 
     Args:
         device: torch device ('cpu' or 'cuda').
-        datasets_root: v1 download root (unused for v2).
+        datasets_root: local dataset folder. For v2, sites found there are read
+            locally and the others are streamed.
         version: dataset version, 'v1' or 'v2'.
         site_names: comma-separated site names. Defaults to all sites.
+        download: v2 only, download the missing sites to datasets_root first (about
+            104 GB for all sites). v1 always downloads.
         batch_size: samples per batch.
         num_workers: DataLoader worker processes.
         max_epochs: maximum number of epochs (-1 for no limit).
@@ -81,6 +84,8 @@ def train(device='cpu', datasets_root='.', version='v1', site_names=None,
         )
     elif version == 'v2':
         dataset = Sen2VenusV2(
+            root=datasets_root,
+            download=download,
             site_names=sites,
             subset='all',
             include_swir=False,

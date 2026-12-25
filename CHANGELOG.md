@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New publicized `include_swir` argument (default `False`) to append the v2 SWIR bands
   (B11, B12) to the Sentinel-2 (LR) tensor. Off by default to match v1 behaviour.
 - `Sen2VenusV2.available_sites()` and per-site filtering via `site_names`.
+- `Sen2VenusV2(root=..., download=True)` downloads the selected sites and reads them
+  locally instead of streaming; `force_download=True` downloads them again.
 - Optional install extra `pip install sen2venus-pytorch-dataset[v2]` (pins
   `tacoreader<1.0`, the only line that can read the legacy tortilla format).
 - Offline `pytest` test suite under `tests/` (no dataset download required) plus a

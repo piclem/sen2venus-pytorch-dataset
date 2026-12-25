@@ -41,10 +41,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install package with test extra
+      - name: Install package with test and v2 extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e '.[test]'
+          pip install -e '.[test,v2]'
 
       - name: Run offline test suite
         run: pytest -v
